@@ -3,7 +3,9 @@ import type { FormEvent } from 'react';
 
 import { useBoardState } from '../../hooks/useBoardState';
 import { useConfirm } from '../../hooks/useConfirm';
+import { useUndo } from '../../hooks/useUndo';
 import { validateTitle } from '../../lib/validation';
+import { captureColumn } from '../../state/undo';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
 interface ColumnHeaderProps {
@@ -21,7 +23,8 @@ export function ColumnHeader({
   title,
   cardCount,
 }: ColumnHeaderProps) {
-  const { dispatch } = useBoardState();
+  const { state, dispatch } = useBoardState();
+  const { offerUndo } = useUndo();
   const [isRenaming, setIsRenaming] = useState(false);
   const [draftTitle, setDraftTitle] = useState(title);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -75,7 +78,7 @@ export function ColumnHeader({
         : '';
     const confirmed = await confirm({
       title: `Delete "${title}" column?`,
-      description: `This removes the column.${cardWarning} This action cannot be undone.`,
+      description: `This removes the column.${cardWarning} You can undo this right after.`,
       confirmLabel: 'Delete column',
     });
 
@@ -83,12 +86,16 @@ export function ColumnHeader({
       return;
     }
 
+    const snapshot = captureColumn(state, boardId, columnId);
     dispatch({
       type: 'DELETE_COLUMN',
       boardId,
       columnId,
       updatedAt: Date.now(),
     });
+    if (snapshot) {
+      offerUndo(snapshot);
+    }
     document.getElementById(`board-${boardId}-heading`)?.focus();
   }
 
