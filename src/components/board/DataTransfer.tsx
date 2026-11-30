@@ -7,16 +7,26 @@ import { validatePersistedState } from '../../storage/schema';
 import type { PersistedState } from '../../types/board';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
+// Some browsers, Firefox in particular, start the download after click()
+// returns, so revoking the object URL straight away can cancel it.
+const OBJECT_URL_REVOKE_DELAY_MS = 40_000;
+
 function downloadJson(filename: string, contents: string): void {
   const blob = new Blob([contents], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.hidden = true;
   try {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
+    document.body.append(link);
     link.click();
   } finally {
-    URL.revokeObjectURL(url);
+    link.remove();
+    window.setTimeout(
+      () => URL.revokeObjectURL(url),
+      OBJECT_URL_REVOKE_DELAY_MS,
+    );
   }
 }
 

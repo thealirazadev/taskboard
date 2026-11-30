@@ -572,9 +572,26 @@ describe('App', () => {
     );
     const revokeObjectURL = vi.fn();
     Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const connectedAtClick: boolean[] = [];
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => {});
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        connectedAtClick.push(this.isConnected);
+      });
+    // Hold back only the delayed revoke; user-event needs real timers.
+    const delayedCallbacks: Array<() => void> = [];
+    const realSetTimeout = window.setTimeout.bind(window);
+    const setTimeoutSpy = vi.spyOn(window, 'setTimeout').mockImplementation(((
+      handler: () => void,
+      delay?: number,
+      ...args: unknown[]
+    ) => {
+      if (delay !== undefined && delay >= 10_000) {
+        delayedCallbacks.push(handler);
+        return 0;
+      }
+      return realSetTimeout(handler, delay, ...args);
+    }) as typeof window.setTimeout);
 
     try {
       await user.click(screen.getByRole('button', { name: 'Export data' }));
@@ -583,8 +600,18 @@ describe('App', () => {
       const [blob] = createObjectURL.mock.calls[0]!;
       expect(blob.type).toBe('application/json');
       expect(clickSpy).toHaveBeenCalledTimes(1);
+      const link = clickSpy.mock.contexts[0] as HTMLAnchorElement;
+      expect(link.download).toBe('taskboard-export.json');
+      expect(connectedAtClick).toEqual([true]);
+      expect(link.isConnected).toBe(false);
+
+      // Revoking at once can cancel a download the browser starts later.
+      expect(revokeObjectURL).not.toHaveBeenCalled();
+      expect(delayedCallbacks).toHaveLength(1);
+      delayedCallbacks[0]!();
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
     } finally {
+      setTimeoutSpy.mockRestore();
       clickSpy.mockRestore();
     }
   });
