@@ -118,7 +118,9 @@ export function BoardDndContext({ boardId, children }: BoardDndContextProps) {
       }
       const card = selectCardById(state, boardId, activeData.cardId);
       const column = columnTitle(state, boardId, overData.columnId);
-      return `Card "${card?.title ?? ''}" is over column "${column}".`;
+      return overData.cardId
+        ? `Card "${card?.title ?? ''}" is over column "${column}".`
+        : `Card "${card?.title ?? ''}" is over the end of column "${column}".`;
     },
     onDragEnd({ active, over }) {
       const activeData = active.data.current as CardDragData | undefined;
