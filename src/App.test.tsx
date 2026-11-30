@@ -435,6 +435,63 @@ describe('App', () => {
     expect(readStorage(BOARD_STORAGE_KEY)).toEqual({ ok: true, value: null });
   });
 
+  it('saves an import that replaces saved data which could not be opened', async () => {
+    const user = userEvent.setup();
+    writeStorage(BOARD_STORAGE_KEY, '{broken');
+    const { unmount } = render(<App />);
+
+    const imported = createSavedStateWithCard();
+    imported.boards['board-personal']!.title = 'Recovered board';
+    const file = new File([JSON.stringify(imported)], 'backup.json', {
+      type: 'application/json',
+    });
+
+    await user.upload(screen.getByLabelText('Import data'), file);
+    await user.click(
+      await screen.findByRole('button', { name: 'Replace data' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Recovered board' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/saved board data could not be opened/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start fresh' })).toBeNull();
+    expect(readStorage(BOARD_STORAGE_KEY)).toEqual({
+      ok: true,
+      value: JSON.stringify(imported),
+    });
+
+    unmount();
+    render(<App />);
+    expect(
+      screen.getByRole('heading', { name: 'Recovered board' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps unreadable saved data when an import is cancelled', async () => {
+    const user = userEvent.setup();
+    writeStorage(BOARD_STORAGE_KEY, '{broken');
+    render(<App />);
+
+    const file = new File(
+      [JSON.stringify(createSavedStateWithCard())],
+      'backup.json',
+      { type: 'application/json' },
+    );
+    await user.upload(screen.getByLabelText('Import data'), file);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(
+      screen.getByText(/saved board data could not be opened/i),
+    ).toBeInTheDocument();
+    expect(readStorage(BOARD_STORAGE_KEY)).toEqual({
+      ok: true,
+      value: '{broken',
+    });
+  });
+
   it('creates a second board without affecting the first board data', async () => {
     const user = userEvent.setup();
     persistState(createSavedStateWithCard());

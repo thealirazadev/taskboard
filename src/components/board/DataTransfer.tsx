@@ -60,7 +60,7 @@ function readImportFile(
 }
 
 export function DataTransfer() {
-  const { state, dispatch, showError } = useBoardState();
+  const { state, replaceState, showError } = useBoardState();
   const { pending, confirm, respondConfirm, respondCancel } = useConfirm();
 
   function handleExport(): void {
@@ -96,7 +96,7 @@ export function DataTransfer() {
             confirmLabel: 'Replace data',
           });
           if (confirmed) {
-            dispatch({ type: 'REPLACE_STATE', state: importedState });
+            replaceState(importedState);
           }
         })();
       },

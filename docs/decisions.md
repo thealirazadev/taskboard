@@ -39,8 +39,9 @@ decides one of three modes in `useBoardStorage`:
 - `memory-only`: storage is unavailable, so the app keeps working in the tab and shows a notice.
 - `awaiting-reset`: the stored value exists but cannot be parsed, migrated, or validated. The app
   starts empty but does not write, so the original value stays in storage until the user picks
-  "Start fresh". Writing the empty state straight away would have destroyed data that might still
-  be recoverable by hand.
+  "Start fresh" or confirms an import, which replaces all saved data and resumes writing. Writing
+  the empty state straight away would have destroyed data that might still be recoverable by
+  hand.
 
 A failed write keeps the in-memory state, so a full disk loses no edit that is still on screen.
 
