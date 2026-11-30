@@ -67,6 +67,13 @@ An empty column has no sortable item to anchor a drop, so at first a card could 
 into an empty column. The empty-column placeholder now registers its own `useDroppable`, and a
 drop on it appends to the end of the column.
 
+The same gap existed below the last card of any column: a sortable card only accepts a card
+before itself, so with the pointer or the keyboard a card could not be placed last in another
+column. Every column therefore ends with a drop target. In an empty column it is the placeholder
+above; otherwise it is a slim zone under the last card that is highlighted while a card is over
+it, and the announcement says the card is over the end of the column. It is not rendered while a
+filter is on, since dragging is paused then.
+
 ## 7. Dragging pauses while a filter is active
 
 The board can be filtered by card title or description, with a live match count. Drop indices
