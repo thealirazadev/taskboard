@@ -155,6 +155,7 @@ Notes on the model:
 - **Serialization:** `JSON.stringify(persistedState)` on write, `JSON.parse` on read, both wrapped in try/catch in `storage/persistence.ts`.
 - **Versioning and migration:** the stored `version` field is compared against the current schema version. If lower, `storage/migrations.ts` runs ordered migration functions to bring it forward. If the payload is unparseable or fails schema validation, the app does not crash; it surfaces a friendly message and offers to start fresh (resetting the key) so a corrupt value cannot brick the app.
 - **Write timing:** persistence happens in an effect after state changes. Writes are guarded so a `QuotaExceededError` or serialization failure is caught, logged in dev, and shown to the user as a non-blocking banner rather than throwing.
+- **Several open tabs:** each tab listens for the browser's `storage` event on the board key. When another tab saves, the tab reloads the data through the same parse, migrate and validate path as a normal load and adopts it, so its own next write cannot overwrite the other tab's edits. The tab keeps showing its own board if that board still exists. Unreadable data from another tab is ignored, and a tab that was waiting for "Start fresh" resumes saving once another tab stores valid data. Tabs running in memory-only mode do not sync.
 
 ## Where state lives
 

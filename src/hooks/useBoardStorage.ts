@@ -4,6 +4,8 @@ import type { Dispatch } from 'react';
 import { logger } from '../lib/logger';
 import type { BoardAction } from '../state/boardActions';
 import { boardReducer, createEmptyState } from '../state/boardReducer';
+import { adoptExternalState } from '../state/externalState';
+import { BOARD_STORAGE_KEY } from '../storage/constants';
 import {
   clearPersistedState,
   loadPersistedState,
@@ -133,6 +135,49 @@ export function useBoardStorage(): BoardStorageValue {
       setMode('memory-only');
     }
   }, [mode, state]);
+
+  // Another tab that writes board data fires a `storage` event here. Without
+  // adopting it, this tab's next write would silently overwrite those edits.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  useEffect(() => {
+    if (mode === 'memory-only' || typeof window === 'undefined') {
+      return undefined;
+    }
+
+    function handleStorage(event: StorageEvent): void {
+      // A null key means the other tab cleared all of storage.
+      if (event.key !== null && event.key !== BOARD_STORAGE_KEY) {
+        return;
+      }
+
+      // Read storage back instead of trusting event.newValue, so the data
+      // goes through the same migration and validation as a normal load.
+      const result = loadPersistedState();
+      if (!result.ok) {
+        logger.warn('Board data saved by another tab could not be loaded.', {
+          error: result.error,
+        });
+        return;
+      }
+
+      const nextState = adoptExternalState(
+        stateRef.current,
+        result.value ?? createEmptyState(),
+      );
+      // Storage already holds this data, so the persist effect must not
+      // write it straight back.
+      lastPersistedStateRef.current = nextState;
+      dispatch({ type: 'REPLACE_STATE', state: nextState });
+      if (mode === 'awaiting-reset') {
+        setMode('writable');
+        setNotice(null);
+      }
+    }
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [mode]);
 
   const dismissNotice = useCallback(() => {
     setNotice((currentNotice) =>
