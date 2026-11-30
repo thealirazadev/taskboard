@@ -1,6 +1,6 @@
 import { moveBetweenArrays, moveWithinArray } from '../lib/reorder';
 import { CURRENT_SCHEMA_VERSION } from '../storage/constants';
-import type { PersistedState } from '../types/board';
+import type { Card, PersistedState } from '../types/board';
 import type { BoardAction } from './boardActions';
 
 export function createEmptyState(): PersistedState {
@@ -10,6 +10,27 @@ export function createEmptyState(): PersistedState {
     boardOrder: [],
     activeBoardId: null,
   };
+}
+
+function clampIndex(index: number, length: number): number {
+  return Number.isInteger(index)
+    ? Math.min(Math.max(index, 0), length)
+    : length;
+}
+
+/** A restored column must bring back exactly the cards it lists, so that every
+ * card stays placed in exactly one column. */
+function restoresExactly(cardIds: string[], cards: Card[]): boolean {
+  if (
+    new Set(cardIds).size !== cardIds.length ||
+    cardIds.length !== cards.length
+  ) {
+    return false;
+  }
+  const listed = new Set(cardIds);
+  return cards.every(
+    (card) => listed.has(card.id) && card.title.trim().length > 0,
+  );
 }
 
 export function boardReducer(
@@ -145,6 +166,38 @@ export function boardReducer(
         },
       };
     }
+    case 'RESTORE_CARD': {
+      const board = state.boards[action.boardId];
+      const column = board?.columns[action.columnId];
+      if (
+        !board ||
+        !column ||
+        board.cards[action.card.id] ||
+        action.card.title.trim().length === 0
+      ) {
+        return state;
+      }
+
+      const cardIds = [...column.cardIds];
+      cardIds.splice(
+        clampIndex(action.index, cardIds.length),
+        0,
+        action.card.id,
+      );
+
+      return {
+        ...state,
+        boards: {
+          ...state.boards,
+          [board.id]: {
+            ...board,
+            cards: { ...board.cards, [action.card.id]: action.card },
+            columns: { ...board.columns, [column.id]: { ...column, cardIds } },
+            updatedAt: action.updatedAt,
+          },
+        },
+      };
+    }
     case 'RENAME_COLUMN': {
       const board = state.boards[action.boardId];
       const column = board?.columns[action.columnId];
@@ -221,6 +274,43 @@ export function boardReducer(
             ),
             columns: remainingColumns,
             cards: remainingCards,
+            updatedAt: action.updatedAt,
+          },
+        },
+      };
+    }
+    case 'RESTORE_COLUMN': {
+      const board = state.boards[action.boardId];
+      const { column, cards } = action;
+      if (
+        !board ||
+        board.columns[column.id] ||
+        column.title.trim().length === 0 ||
+        !restoresExactly(column.cardIds, cards) ||
+        cards.some((card) => board.cards[card.id])
+      ) {
+        return state;
+      }
+
+      const columnOrder = [...board.columnOrder];
+      columnOrder.splice(
+        clampIndex(action.index, columnOrder.length),
+        0,
+        column.id,
+      );
+
+      return {
+        ...state,
+        boards: {
+          ...state.boards,
+          [board.id]: {
+            ...board,
+            columnOrder,
+            columns: { ...board.columns, [column.id]: column },
+            cards: {
+              ...board.cards,
+              ...Object.fromEntries(cards.map((card) => [card.id, card])),
+            },
             updatedAt: action.updatedAt,
           },
         },
