@@ -2,7 +2,12 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { useBoardState } from '../../hooks/useBoardState';
-import { validateTitle } from '../../lib/validation';
+import {
+  formatCount,
+  MAX_DESCRIPTION_LENGTH,
+  validateDescription,
+  validateTitle,
+} from '../../lib/validation';
 import type { Card } from '../../types/board';
 import { Modal } from '../common/Modal';
 
@@ -18,12 +23,20 @@ export function CardEditor({ boardId, card, onClose }: CardEditorProps) {
   const [description, setDescription] = useState(card.description);
   const [validationError, setValidationError] = useState<string | null>(null);
   const errorId = `edit-card-${card.id}-error`;
+  const descriptionHintId = `edit-card-${card.id}-description-hint`;
+  const descriptionResult = validateDescription(description);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     const titleResult = validateTitle(title);
     if (!titleResult.ok) {
       setValidationError(titleResult.error);
+      return;
+    }
+
+    // The over-limit message is already shown live under the field.
+    if (!descriptionResult.ok) {
+      document.getElementById(`edit-card-${card.id}-description`)?.focus();
       return;
     }
 
@@ -79,8 +92,18 @@ export function CardEditor({ boardId, card, onClose }: CardEditorProps) {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             rows={5}
+            aria-invalid={descriptionResult.ok ? undefined : true}
+            aria-describedby={descriptionHintId}
             className="max-h-80 min-h-24 w-full resize-y rounded-sm border border-border bg-surface px-3 py-2 text-base focus:border-accent"
           />
+          <p
+            id={descriptionHintId}
+            className={`mt-2 text-sm ${descriptionResult.ok ? 'text-muted' : 'text-danger'}`}
+          >
+            {descriptionResult.ok
+              ? `${formatCount(description.length)} / ${formatCount(MAX_DESCRIPTION_LENGTH)} characters`
+              : descriptionResult.error}
+          </p>
         </div>
         <div className="flex justify-end gap-2">
           <button
