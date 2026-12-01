@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react';
 import { useBoardState } from '../../hooks/useBoardState';
 import { useConfirm } from '../../hooks/useConfirm';
 import { logger } from '../../lib/logger';
-import { validatePersistedState } from '../../storage/schema';
+import { checkTextLimits, validatePersistedState } from '../../storage/schema';
 import type { PersistedState } from '../../types/board';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
@@ -50,7 +50,17 @@ function readImportFile(
       return;
     }
 
-    onParsed(result.value);
+    const limitsResult = checkTextLimits(result.value);
+    if (!limitsResult.ok) {
+      onError(
+        `${limitsResult.error.message} Shorten it and try again. Existing data was not changed.`,
+        limitsResult.error,
+      );
+      onParsed(null);
+      return;
+    }
+
+    onParsed(limitsResult.value);
   };
   reader.onerror = () => {
     onError('That file could not be read. Please try again.', reader.error);
