@@ -17,23 +17,43 @@ interface ColumnProps {
   filtering?: boolean;
 }
 
-/** Empty columns have no sortable card to register as a drop target, so this
- * placeholder registers one directly. */
-function EmptyColumnDropTarget({ columnId }: { columnId: string }) {
+/** Drop target that places a card at the end of a column. Sortable cards only
+ * accept a card before themselves, so without this target a card could never
+ * be dropped below the last card of another column, nor into an empty one. */
+function ColumnEndDropTarget({
+  columnId,
+  isEmpty,
+}: {
+  columnId: string;
+  isEmpty: boolean;
+}) {
   const { setNodeRef, isOver } = useDroppable({
-    id: `column-${columnId}-empty`,
+    id: `column-${columnId}-end`,
     data: { type: 'card', cardId: '', columnId },
   });
+
+  if (isEmpty) {
+    return (
+      <li
+        ref={setNodeRef}
+        className={`rounded-md border border-dashed px-3 py-6 text-center text-sm text-muted ${
+          isOver ? 'border-accent bg-drop-target' : 'border-border'
+        }`}
+      >
+        No cards. Add one below.
+      </li>
+    );
+  }
 
   return (
     <li
       ref={setNodeRef}
-      className={`rounded-md border border-dashed px-3 py-6 text-center text-sm text-muted ${
-        isOver ? 'border-accent bg-drop-target' : 'border-border'
+      aria-hidden="true"
+      data-drop-target="column-end"
+      className={`h-6 rounded-md border border-dashed ${
+        isOver ? 'border-accent bg-drop-target' : 'border-transparent'
       }`}
-    >
-      No cards. Add one below.
-    </li>
+    />
   );
 }
 
@@ -67,14 +87,20 @@ export function Column({
             <li className="px-3 py-6 text-center text-sm text-muted">
               No matching cards.
             </li>
-          ) : cards.length === 0 ? (
-            <EmptyColumnDropTarget columnId={column.id} />
           ) : (
-            cards.map((card) => (
-              <li key={card.id}>
-                <Card boardId={boardId} columnId={column.id} card={card} />
-              </li>
-            ))
+            <>
+              {cards.map((card) => (
+                <li key={card.id}>
+                  <Card boardId={boardId} columnId={column.id} card={card} />
+                </li>
+              ))}
+              {filtering ? null : (
+                <ColumnEndDropTarget
+                  columnId={column.id}
+                  isEmpty={cards.length === 0}
+                />
+              )}
+            </>
           )}
         </ul>
       </SortableContext>
