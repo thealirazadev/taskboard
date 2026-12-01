@@ -248,6 +248,33 @@ export function boardReducer(
         },
       };
     }
+    case 'MOVE_COLUMN': {
+      const board = state.boards[action.boardId];
+      const fromIndex = board?.columnOrder.indexOf(action.columnId) ?? -1;
+      if (!board || fromIndex === -1 || !Number.isInteger(action.toIndex)) {
+        return state;
+      }
+
+      const toIndex = Math.min(
+        Math.max(action.toIndex, 0),
+        board.columnOrder.length - 1,
+      );
+      if (toIndex === fromIndex) {
+        return state;
+      }
+
+      return {
+        ...state,
+        boards: {
+          ...state.boards,
+          [board.id]: {
+            ...board,
+            columnOrder: moveWithinArray(board.columnOrder, fromIndex, toIndex),
+            updatedAt: action.updatedAt,
+          },
+        },
+      };
+    }
     case 'DELETE_COLUMN': {
       const board = state.boards[action.boardId];
       const column = board?.columns[action.columnId];

@@ -12,6 +12,7 @@ taskboard is a local-first Kanban board web app that runs entirely in the browse
 - Filter cards by title or description across the board (dragging pauses while a filter is on,
   so positions stay correct)
 - Drag cards between columns and reorder within a column
+- Reorder columns with the Move left and Move right buttons on each column header
 - Full keyboard operation, including keyboard-driven drag-and-drop
 - Light and dark theme that follows the system preference and can be toggled
 - Local-first persistence in the browser; data survives refresh and restart

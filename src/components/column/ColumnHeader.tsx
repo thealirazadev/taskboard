@@ -7,6 +7,7 @@ import { useUndo } from '../../hooks/useUndo';
 import { validateTitle } from '../../lib/validation';
 import { captureColumn } from '../../state/undo';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { ColumnMoveControls } from './ColumnMoveControls';
 
 interface ColumnHeaderProps {
   boardId: string;
@@ -145,7 +146,7 @@ export function ColumnHeader({
 
   return (
     <>
-      <header className="mb-3 flex items-center justify-between gap-2">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3
           id={headingId}
           tabIndex={-1}
@@ -155,6 +156,11 @@ export function ColumnHeader({
         </h3>
         <div className="flex shrink-0 items-center gap-2">
           <span className="text-xs font-medium text-muted">{cardLabel}</span>
+          <ColumnMoveControls
+            boardId={boardId}
+            columnId={columnId}
+            title={title}
+          />
           <button
             type="button"
             aria-label={`Rename column ${title}`}

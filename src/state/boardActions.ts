@@ -32,6 +32,13 @@ export type BoardAction =
     }
   | { type: 'ADD_COLUMN'; boardId: string; column: Column; updatedAt: number }
   | {
+      type: 'MOVE_COLUMN';
+      boardId: string;
+      columnId: string;
+      toIndex: number;
+      updatedAt: number;
+    }
+  | {
       type: 'DELETE_COLUMN';
       boardId: string;
       columnId: string;
