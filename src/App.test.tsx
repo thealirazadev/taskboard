@@ -435,6 +435,63 @@ describe('App', () => {
     expect(readStorage(BOARD_STORAGE_KEY)).toEqual({ ok: true, value: null });
   });
 
+  it('saves an import that replaces saved data which could not be opened', async () => {
+    const user = userEvent.setup();
+    writeStorage(BOARD_STORAGE_KEY, '{broken');
+    const { unmount } = render(<App />);
+
+    const imported = createSavedStateWithCard();
+    imported.boards['board-personal']!.title = 'Recovered board';
+    const file = new File([JSON.stringify(imported)], 'backup.json', {
+      type: 'application/json',
+    });
+
+    await user.upload(screen.getByLabelText('Import data'), file);
+    await user.click(
+      await screen.findByRole('button', { name: 'Replace data' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Recovered board' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/saved board data could not be opened/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start fresh' })).toBeNull();
+    expect(readStorage(BOARD_STORAGE_KEY)).toEqual({
+      ok: true,
+      value: JSON.stringify(imported),
+    });
+
+    unmount();
+    render(<App />);
+    expect(
+      screen.getByRole('heading', { name: 'Recovered board' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps unreadable saved data when an import is cancelled', async () => {
+    const user = userEvent.setup();
+    writeStorage(BOARD_STORAGE_KEY, '{broken');
+    render(<App />);
+
+    const file = new File(
+      [JSON.stringify(createSavedStateWithCard())],
+      'backup.json',
+      { type: 'application/json' },
+    );
+    await user.upload(screen.getByLabelText('Import data'), file);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(
+      screen.getByText(/saved board data could not be opened/i),
+    ).toBeInTheDocument();
+    expect(readStorage(BOARD_STORAGE_KEY)).toEqual({
+      ok: true,
+      value: '{broken',
+    });
+  });
+
   it('creates a second board without affecting the first board data', async () => {
     const user = userEvent.setup();
     persistState(createSavedStateWithCard());
@@ -515,9 +572,26 @@ describe('App', () => {
     );
     const revokeObjectURL = vi.fn();
     Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const connectedAtClick: boolean[] = [];
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => {});
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        connectedAtClick.push(this.isConnected);
+      });
+    // Hold back only the delayed revoke; user-event needs real timers.
+    const delayedCallbacks: Array<() => void> = [];
+    const realSetTimeout = window.setTimeout.bind(window);
+    const setTimeoutSpy = vi.spyOn(window, 'setTimeout').mockImplementation(((
+      handler: () => void,
+      delay?: number,
+      ...args: unknown[]
+    ) => {
+      if (delay !== undefined && delay >= 10_000) {
+        delayedCallbacks.push(handler);
+        return 0;
+      }
+      return realSetTimeout(handler, delay, ...args);
+    }) as typeof window.setTimeout);
 
     try {
       await user.click(screen.getByRole('button', { name: 'Export data' }));
@@ -526,8 +600,18 @@ describe('App', () => {
       const [blob] = createObjectURL.mock.calls[0]!;
       expect(blob.type).toBe('application/json');
       expect(clickSpy).toHaveBeenCalledTimes(1);
+      const link = clickSpy.mock.contexts[0] as HTMLAnchorElement;
+      expect(link.download).toBe('taskboard-export.json');
+      expect(connectedAtClick).toEqual([true]);
+      expect(link.isConnected).toBe(false);
+
+      // Revoking at once can cancel a download the browser starts later.
+      expect(revokeObjectURL).not.toHaveBeenCalled();
+      expect(delayedCallbacks).toHaveLength(1);
+      delayedCallbacks[0]!();
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
     } finally {
+      setTimeoutSpy.mockRestore();
       clickSpy.mockRestore();
     }
   });

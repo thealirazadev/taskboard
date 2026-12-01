@@ -35,6 +35,8 @@ export interface BoardStorageValue {
   dismissNotice: () => void;
   showError: (message: string) => void;
   resetStorage: () => void;
+  /** Replaces all board data, for example from an import the user confirmed. */
+  replaceState: (state: PersistedState) => void;
 }
 
 function isUnavailableStorageError(error: PersistenceError): boolean {
@@ -214,6 +216,16 @@ export function useBoardStorage(): BoardStorageValue {
     setNotice(null);
   }, []);
 
+  const replaceState = useCallback((nextState: PersistedState) => {
+    dispatch({ type: 'REPLACE_STATE', state: nextState });
+    // The user chose to replace everything, which includes saved data that
+    // could not be opened. Resume writing so the replacement is saved and a
+    // later "Start fresh" cannot wipe it.
+    setMode((currentMode) =>
+      currentMode === 'awaiting-reset' ? 'writable' : currentMode,
+    );
+  }, []);
+
   return {
     state,
     dispatch,
@@ -221,5 +233,6 @@ export function useBoardStorage(): BoardStorageValue {
     dismissNotice,
     showError,
     resetStorage,
+    replaceState,
   };
 }
