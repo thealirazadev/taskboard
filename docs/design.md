@@ -141,6 +141,7 @@ Every interactive component defines these states. Focus is always a visible ring
 - Overlay dims the page (`rgba(15,23,42,0.5)`), dialog uses `--color-surface`, `radius-lg`, `shadow-lg`.
 - Focus is trapped inside; opening moves focus to the first field; closing returns focus to the trigger.
 - Esc closes; a visible Cancel and a primary action are always present.
+- An editing dialog with unsaved changes does not close on Esc or an overlay click. It shows an inline "Discard your unsaved changes?" prompt with Keep editing (focused) and a danger Discard changes; a second Esc or overlay click means keep editing. Cancel still discards without asking.
 - Destructive confirmations use the `danger` button variant and name the object being deleted.
 
 ## Empty states

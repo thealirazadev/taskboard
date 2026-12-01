@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { useBoardState } from '../../hooks/useBoardState';
@@ -51,8 +51,53 @@ export function CardEditor({ boardId, card, onClose }: CardEditorProps) {
     onClose();
   }
 
+  // Escape and a click outside the dialog are easy to hit by accident, so
+  // they only close straight away when nothing has changed. Otherwise the
+  // editor stays open and asks first; Cancel still discards on purpose.
+  const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
+  const focusBeforePromptRef = useRef<HTMLElement | null>(null);
+  const discardPromptId = `edit-card-${card.id}-discard-prompt`;
+  const hasUnsavedChanges =
+    title !== card.title || description !== card.description;
+
+  useEffect(() => {
+    if (isConfirmingDiscard) {
+      keepEditingRef.current?.focus();
+    }
+  }, [isConfirmingDiscard]);
+
+  function requestClose(): void {
+    if (!hasUnsavedChanges) {
+      onClose();
+      return;
+    }
+
+    // A second Escape or outside click answers the prompt with "keep editing".
+    if (isConfirmingDiscard) {
+      keepEditing();
+      return;
+    }
+
+    focusBeforePromptRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setIsConfirmingDiscard(true);
+  }
+
+  function keepEditing(): void {
+    setIsConfirmingDiscard(false);
+    const previous = focusBeforePromptRef.current;
+    const fallback = document.getElementById(`edit-card-${card.id}-title`);
+    (previous?.isConnected && previous !== keepEditingRef.current
+      ? previous
+      : fallback
+    )?.focus();
+  }
+
   return (
-    <Modal title={`Edit ${card.title}`} onClose={onClose}>
+    <Modal title={`Edit ${card.title}`} onClose={requestClose}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
           <label
@@ -105,6 +150,34 @@ export function CardEditor({ boardId, card, onClose }: CardEditorProps) {
               : descriptionResult.error}
           </p>
         </div>
+        {isConfirmingDiscard ? (
+          <div
+            role="group"
+            aria-labelledby={discardPromptId}
+            className="rounded-md border border-danger p-3"
+          >
+            <p id={discardPromptId} className="text-sm font-medium">
+              Discard your unsaved changes to this card?
+            </p>
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                ref={keepEditingRef}
+                type="button"
+                onClick={keepEditing}
+                className="min-h-10 rounded-md border border-border bg-surface px-4 py-2 font-medium hover:bg-background"
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-10 rounded-md bg-danger px-4 py-2 font-medium text-danger-contrast hover:opacity-90"
+              >
+                Discard changes
+              </button>
+            </div>
+          </div>
+        ) : null}
         <div className="flex justify-end gap-2">
           <button
             type="button"
