@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from '../lib/validation';
 import type { PersistedState } from '../types/board';
+import type { BoardAction } from './boardActions';
 import { boardReducer, createEmptyState } from './boardReducer';
 
 describe('boardReducer', () => {
@@ -669,5 +671,87 @@ describe('boardReducer', () => {
         updatedAt: 2,
       }),
     ).toBe(state);
+  });
+
+  it('ignores actions whose text exceeds the length limits', () => {
+    const state = createTwoColumnState();
+    const longTitle = 't'.repeat(MAX_TITLE_LENGTH + 1);
+    const longDescription = 'd'.repeat(MAX_DESCRIPTION_LENGTH + 1);
+    const card = {
+      id: 'card-3',
+      title: 'Third',
+      description: '',
+      createdAt: 2,
+      updatedAt: 2,
+    };
+
+    const actions: BoardAction[] = [
+      { type: 'ADD_BOARD', board: createBoard('board-2', longTitle) },
+      {
+        type: 'ADD_CARD',
+        boardId: 'board-1',
+        columnId: 'column-1',
+        card: { ...card, title: longTitle },
+      },
+      {
+        type: 'ADD_CARD',
+        boardId: 'board-1',
+        columnId: 'column-1',
+        card: { ...card, description: longDescription },
+      },
+      {
+        type: 'UPDATE_CARD',
+        boardId: 'board-1',
+        cardId: 'card-1',
+        title: longTitle,
+        description: '',
+        updatedAt: 2,
+      },
+      {
+        type: 'UPDATE_CARD',
+        boardId: 'board-1',
+        cardId: 'card-1',
+        title: 'First',
+        description: longDescription,
+        updatedAt: 2,
+      },
+      {
+        type: 'RENAME_COLUMN',
+        boardId: 'board-1',
+        columnId: 'column-1',
+        title: longTitle,
+        updatedAt: 2,
+      },
+      {
+        type: 'ADD_COLUMN',
+        boardId: 'board-1',
+        column: { id: 'column-3', title: longTitle, cardIds: [] },
+        updatedAt: 2,
+      },
+    ];
+
+    for (const action of actions) {
+      expect(boardReducer(state, action)).toBe(state);
+    }
+  });
+
+  it('accepts text exactly at the length limits', () => {
+    const state = createTwoColumnState();
+    const title = 't'.repeat(MAX_TITLE_LENGTH);
+    const description = 'd'.repeat(MAX_DESCRIPTION_LENGTH);
+
+    const nextState = boardReducer(state, {
+      type: 'UPDATE_CARD',
+      boardId: 'board-1',
+      cardId: 'card-1',
+      title: `  ${title}  `,
+      description,
+      updatedAt: 2,
+    });
+
+    expect(nextState.boards['board-1']?.cards['card-1']).toMatchObject({
+      title,
+      description,
+    });
   });
 });
