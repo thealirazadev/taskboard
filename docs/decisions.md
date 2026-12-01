@@ -26,8 +26,9 @@ Every `localStorage` call goes through `src/storage/localStorageDriver.ts`, whic
 `getItem`, `setItem`, and `removeItem` and returns a `Result` with a `kind` of `unavailable`,
 `quota`, or `failed`. Simply touching `window.localStorage` can throw in some private or
 locked-down browsers, so even obtaining the storage object is inside the try. Quota errors are
-detected by name (`QuotaExceededError`, and Firefox's `NS_ERROR_DOM_QUOTA_REACHED`) so the UI
-can say "Storage is full" rather than a generic failure.
+detected by name (`QuotaExceededError`, and Firefox's `NS_ERROR_DOM_QUOTA_REACHED`) or by the
+legacy codes 22 and 1014, so the UI can say storage is full and suggest exporting and trimming
+long cards rather than showing a generic failure.
 
 ## 4. Corrupt data is never overwritten silently
 
@@ -53,6 +54,13 @@ every card must be placed in exactly one column, titles must be non-empty after 
 confirmation dialog, then a single `REPLACE_STATE`. Invalid JSON or a well-formed file with the
 wrong shape is rejected with a plain message and existing data is left untouched. Imports must
 already be at the current schema version; migrations only run on data read from storage.
+
+Text has limits: 200 characters for board, column, and card titles (after trimming) and 10,000
+for a card description (`src/lib/validation.ts`). All boards share one localStorage entry, so a
+single huge paste could otherwise fill the quota and make every later save fail. The forms show
+the limit, the reducer ignores actions that exceed it, and an import that exceeds it is rejected
+with a message naming the field. Data already in storage is not checked against the limits, so
+boards saved before they existed still open.
 
 ## 6. dnd-kit for accessible drag, one action per drop
 
