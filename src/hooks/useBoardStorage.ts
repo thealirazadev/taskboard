@@ -45,7 +45,8 @@ function isUnavailableStorageError(error: PersistenceError): boolean {
 function createWriteNotice(error: PersistenceError): BoardNotice {
   if (error.kind === 'storage' && error.error.kind === 'quota') {
     return {
-      message: 'Storage is full. Recent changes may not be saved.',
+      message:
+        'Browser storage is full, so recent changes are not being saved. Export your data, then shorten long descriptions or delete cards you no longer need.',
       canReset: false,
       isDismissible: true,
     };
