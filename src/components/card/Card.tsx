@@ -4,6 +4,8 @@ import { useCallback, useState } from 'react';
 
 import { useBoardState } from '../../hooks/useBoardState';
 import { useConfirm } from '../../hooks/useConfirm';
+import { useUndo } from '../../hooks/useUndo';
+import { captureCard } from '../../state/undo';
 import type { Card as CardData } from '../../types/board';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { CardEditor } from './CardEditor';
@@ -15,7 +17,8 @@ interface CardProps {
 }
 
 export function Card({ boardId, columnId, card }: CardProps) {
-  const { dispatch } = useBoardState();
+  const { state, dispatch } = useBoardState();
+  const { offerUndo } = useUndo();
   const [isEditing, setIsEditing] = useState(false);
   const closeEditor = useCallback(() => setIsEditing(false), []);
   const { pending, confirm, respondConfirm, respondCancel } = useConfirm();
@@ -38,7 +41,7 @@ export function Card({ boardId, columnId, card }: CardProps) {
   async function handleDelete(): Promise<void> {
     const confirmed = await confirm({
       title: `Delete "${card.title}"?`,
-      description: 'This removes the card. This action cannot be undone.',
+      description: 'This removes the card. You can undo this right after.',
       confirmLabel: 'Delete card',
     });
 
@@ -46,12 +49,16 @@ export function Card({ boardId, columnId, card }: CardProps) {
       return;
     }
 
+    const snapshot = captureCard(state, boardId, card.id);
     dispatch({
       type: 'DELETE_CARD',
       boardId,
       cardId: card.id,
       updatedAt: Date.now(),
     });
+    if (snapshot) {
+      offerUndo(snapshot);
+    }
     document.getElementById(`column-${columnId}-heading`)?.focus();
   }
 

@@ -4,6 +4,7 @@ import { BoardView } from './board/BoardView';
 import { DataTransfer } from './board/DataTransfer';
 import { ErrorBanner } from './common/ErrorBanner';
 import { ThemeToggle } from './common/ThemeToggle';
+import { UndoBar } from './common/UndoBar';
 
 export function AppShell() {
   const { notice, dismissNotice, resetStorage } = useBoardState();
@@ -32,6 +33,7 @@ export function AppShell() {
             onDismiss={notice.isDismissible ? dismissNotice : undefined}
           />
         ) : null}
+        <UndoBar />
         <BoardView />
       </div>
     </main>

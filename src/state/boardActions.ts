@@ -16,6 +16,14 @@ export type BoardAction =
     }
   | { type: 'DELETE_CARD'; boardId: string; cardId: string; updatedAt: number }
   | {
+      type: 'RESTORE_CARD';
+      boardId: string;
+      columnId: string;
+      index: number;
+      card: Card;
+      updatedAt: number;
+    }
+  | {
       type: 'RENAME_COLUMN';
       boardId: string;
       columnId: string;
@@ -27,6 +35,14 @@ export type BoardAction =
       type: 'DELETE_COLUMN';
       boardId: string;
       columnId: string;
+      updatedAt: number;
+    }
+  | {
+      type: 'RESTORE_COLUMN';
+      boardId: string;
+      index: number;
+      column: Column;
+      cards: Card[];
       updatedAt: number;
     }
   | {
