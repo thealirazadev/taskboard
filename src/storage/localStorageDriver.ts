@@ -37,11 +37,16 @@ function getStorage(
   }
 }
 
+// Legacy DOMException codes: 22 is QUOTA_EXCEEDED_ERR, and older Firefox
+// used 1014. Some engines set the code without the standard name.
+const QUOTA_EXCEEDED_CODES: readonly number[] = [22, 1014];
+
 function isQuotaExceededError(cause: unknown): boolean {
   return (
     cause instanceof DOMException &&
     (cause.name === 'QuotaExceededError' ||
-      cause.name === 'NS_ERROR_DOM_QUOTA_REACHED')
+      cause.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      QUOTA_EXCEEDED_CODES.includes(cause.code))
   );
 }
 

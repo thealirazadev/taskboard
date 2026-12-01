@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from '../lib/validation';
 import type { PersistedState } from '../types/board';
-import { validatePersistedState } from './schema';
+import { checkTextLimits, validatePersistedState } from './schema';
 
 function createValidState(): PersistedState {
   return {
@@ -156,5 +157,65 @@ describe('validatePersistedState', () => {
     };
     card.description = 4;
     expectInvalid(descriptionState);
+  });
+});
+
+describe('checkTextLimits', () => {
+  it('accepts text at the limits', () => {
+    const state = createValidState();
+    const board = state.boards['board-1']!;
+    board.title = 'b'.repeat(MAX_TITLE_LENGTH);
+    board.columns['column-1']!.title = 'c'.repeat(MAX_TITLE_LENGTH);
+    board.cards['card-1']!.title = 't'.repeat(MAX_TITLE_LENGTH);
+    board.cards['card-1']!.description = 'd'.repeat(MAX_DESCRIPTION_LENGTH);
+
+    expect(checkTextLimits(state)).toEqual({ ok: true, value: state });
+  });
+
+  it.each([
+    [
+      'board title',
+      (state: PersistedState) => {
+        state.boards['board-1']!.title = 'b'.repeat(MAX_TITLE_LENGTH + 1);
+      },
+      'A board title is longer than 200 characters.',
+    ],
+    [
+      'column title',
+      (state: PersistedState) => {
+        state.boards['board-1']!.columns['column-1']!.title = 'c'.repeat(
+          MAX_TITLE_LENGTH + 1,
+        );
+      },
+      'A column title is longer than 200 characters.',
+    ],
+    [
+      'card title',
+      (state: PersistedState) => {
+        state.boards['board-1']!.cards['card-1']!.title = 't'.repeat(
+          MAX_TITLE_LENGTH + 1,
+        );
+      },
+      'A card title is longer than 200 characters.',
+    ],
+    [
+      'card description',
+      (state: PersistedState) => {
+        state.boards['board-1']!.cards['card-1']!.description = 'd'.repeat(
+          MAX_DESCRIPTION_LENGTH + 1,
+        );
+      },
+      'A card description is longer than 10,000 characters.',
+    ],
+  ])('rejects an over-long %s', (_field, mutate, message) => {
+    const state = createValidState();
+    mutate(state);
+
+    // The shape is still valid, so loading from storage would accept it.
+    expect(validatePersistedState(state).ok).toBe(true);
+    expect(checkTextLimits(state)).toEqual({
+      ok: false,
+      error: { kind: 'text-too-long', message },
+    });
   });
 });

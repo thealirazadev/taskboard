@@ -75,6 +75,24 @@ describe('localStorageDriver', () => {
     });
   });
 
+  it('recognises quota errors reported only by their legacy code', () => {
+    // Older WebKit throws code 22 with a non-standard name.
+    const legacyCause = new DOMException('full', 'QUOTA_EXCEEDED_ERR');
+    Object.defineProperty(legacyCause, 'code', { value: 22 });
+    useStorage(
+      createStorage({
+        setItem: () => {
+          throw legacyCause;
+        },
+      }),
+    );
+
+    expect(writeStorage('key', 'value')).toEqual({
+      ok: false,
+      error: { operation: 'set', kind: 'quota', cause: legacyCause },
+    });
+  });
+
   it('reports quota errors separately from other failed writes', () => {
     const quotaCause = new DOMException('full', 'QuotaExceededError');
     useStorage(

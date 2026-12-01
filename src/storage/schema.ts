@@ -1,9 +1,16 @@
+import {
+  formatCount,
+  isAcceptableDescription,
+  isAcceptableTitle,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_TITLE_LENGTH,
+} from '../lib/validation';
 import type { PersistedState } from '../types/board';
 import type { Result } from '../types/result';
 import { CURRENT_SCHEMA_VERSION } from './constants';
 
 export interface SchemaError {
-  kind: 'invalid-schema';
+  kind: 'invalid-schema' | 'text-too-long';
   message: string;
 }
 
@@ -227,4 +234,51 @@ export function validatePersistedState(
   }
 
   return { ok: true, value: value as unknown as PersistedState };
+}
+
+function textTooLong(message: string): Result<never, SchemaError> {
+  return { ok: false, error: { kind: 'text-too-long', message } };
+}
+
+/**
+ * Checks the title and description limits the editor enforces. Imports must
+ * pass it so one file cannot fill storage with text the app would never let
+ * a user type. Data loaded from storage is not held to it: it was saved
+ * before the limits existed and already fits, and rejecting it would hide
+ * the user's boards behind "Start fresh".
+ */
+export function checkTextLimits(
+  state: PersistedState,
+): Result<PersistedState, SchemaError> {
+  const titleLimit = `${formatCount(MAX_TITLE_LENGTH)} characters`;
+  for (const boardId of state.boardOrder) {
+    const board = state.boards[boardId];
+    if (!board) {
+      continue;
+    }
+
+    if (!isAcceptableTitle(board.title)) {
+      return textTooLong(`A board title is longer than ${titleLimit}.`);
+    }
+
+    for (const column of Object.values(board.columns)) {
+      if (!isAcceptableTitle(column.title)) {
+        return textTooLong(`A column title is longer than ${titleLimit}.`);
+      }
+    }
+
+    for (const card of Object.values(board.cards)) {
+      if (!isAcceptableTitle(card.title)) {
+        return textTooLong(`A card title is longer than ${titleLimit}.`);
+      }
+
+      if (!isAcceptableDescription(card.description)) {
+        return textTooLong(
+          `A card description is longer than ${formatCount(MAX_DESCRIPTION_LENGTH)} characters.`,
+        );
+      }
+    }
+  }
+
+  return { ok: true, value: state };
 }

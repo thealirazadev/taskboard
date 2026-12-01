@@ -1,4 +1,5 @@
 import { moveBetweenArrays, moveWithinArray } from '../lib/reorder';
+import { isAcceptableDescription, isAcceptableTitle } from '../lib/validation';
 import { CURRENT_SCHEMA_VERSION } from '../storage/constants';
 import type { Card, PersistedState } from '../types/board';
 import type { BoardAction } from './boardActions';
@@ -45,7 +46,7 @@ export function boardReducer(
     case 'ADD_BOARD': {
       if (
         state.boards[action.board.id] ||
-        action.board.title.trim().length === 0
+        !isAcceptableTitle(action.board.title)
       ) {
         return state;
       }
@@ -74,7 +75,8 @@ export function boardReducer(
         !board ||
         !column ||
         board.cards[action.card.id] ||
-        action.card.title.trim().length === 0
+        !isAcceptableTitle(action.card.title) ||
+        !isAcceptableDescription(action.card.description)
       ) {
         return state;
       }
@@ -102,7 +104,12 @@ export function boardReducer(
       const board = state.boards[action.boardId];
       const card = board?.cards[action.cardId];
       const title = action.title.trim();
-      if (!board || !card || title.length === 0) {
+      if (
+        !board ||
+        !card ||
+        !isAcceptableTitle(title) ||
+        !isAcceptableDescription(action.description)
+      ) {
         return state;
       }
 
@@ -202,7 +209,7 @@ export function boardReducer(
       const board = state.boards[action.boardId];
       const column = board?.columns[action.columnId];
       const title = action.title.trim();
-      if (!board || !column || title.length === 0) {
+      if (!board || !column || !isAcceptableTitle(title)) {
         return state;
       }
 
@@ -230,7 +237,7 @@ export function boardReducer(
       if (
         !board ||
         board.columns[action.column.id] ||
-        action.column.title.trim().length === 0
+        !isAcceptableTitle(action.column.title)
       ) {
         return state;
       }
