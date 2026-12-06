@@ -28,7 +28,7 @@ taskboard/
   vitest.config.ts
   tailwind.config.ts
   postcss.config.js
-  .eslintrc.cjs
+  eslint.config.js
   .prettierrc
   src/
     main.tsx                   Entry point; mounts App

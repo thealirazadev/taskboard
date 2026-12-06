@@ -14,6 +14,7 @@
 - New boards start with the To Do, In Progress, and Done columns.
 - Vite, Vitest, and the React plugin are upgraded, with patched transitive packages pinned, to
   resolve security advisories.
+- ESLint moves to 9 with a flat config, which clears the remaining dev-tooling advisories.
 
 ## 0.1.0
 
