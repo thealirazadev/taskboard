@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
 import { useBoardState } from '../../hooks/useBoardState';
+import { useReturnFocus } from '../../hooks/useReturnFocus';
 import { createId } from '../../lib/id';
+import { cancelOnEscape } from '../../lib/keyboard';
 import { logger } from '../../lib/logger';
 import { validateTitle } from '../../lib/validation';
 import { selectBoards } from '../../state/selectors';
@@ -17,6 +19,7 @@ export function BoardSwitcher() {
   const [isCreating, setIsCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const openButtonRef = useReturnFocus<HTMLButtonElement>(isCreating);
 
   function closeForm(): void {
     setIsCreating(false);
@@ -95,6 +98,7 @@ export function BoardSwitcher() {
       {isCreating ? (
         <form
           onSubmit={handleSubmit}
+          onKeyDown={cancelOnEscape(closeForm)}
           className="flex flex-wrap items-start gap-2"
           noValidate
         >
@@ -139,6 +143,7 @@ export function BoardSwitcher() {
         </form>
       ) : (
         <button
+          ref={openButtonRef}
           type="button"
           onClick={() => setIsCreating(true)}
           className="min-h-10 rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium hover:bg-background"

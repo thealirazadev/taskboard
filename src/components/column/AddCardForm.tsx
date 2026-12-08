@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { useBoardState } from '../../hooks/useBoardState';
+import { useReturnFocus } from '../../hooks/useReturnFocus';
 import { createId } from '../../lib/id';
+import { cancelOnEscape } from '../../lib/keyboard';
 import { logger } from '../../lib/logger';
 import { validateTitle } from '../../lib/validation';
 
@@ -22,6 +24,7 @@ export function AddCardForm({
   const [title, setTitle] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const errorId = `add-card-${columnId}-error`;
+  const openButtonRef = useReturnFocus<HTMLButtonElement>(isOpen);
 
   function closeForm(): void {
     setIsOpen(false);
@@ -65,6 +68,7 @@ export function AddCardForm({
   if (!isOpen) {
     return (
       <button
+        ref={openButtonRef}
         type="button"
         onClick={() => setIsOpen(true)}
         className="mt-3 min-h-10 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium hover:bg-background"
@@ -75,7 +79,12 @@ export function AddCardForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-3 space-y-3" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={cancelOnEscape(closeForm)}
+      className="mt-3 space-y-3"
+      noValidate
+    >
       <div>
         <label
           htmlFor={`add-card-${columnId}-title`}

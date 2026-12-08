@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { useBoardState } from '../../hooks/useBoardState';
 import { useConfirm } from '../../hooks/useConfirm';
 import { useUndo } from '../../hooks/useUndo';
+import { cancelOnEscape } from '../../lib/keyboard';
 import { validateTitle } from '../../lib/validation';
 import { captureColumn } from '../../state/undo';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -102,7 +103,12 @@ export function ColumnHeader({
 
   if (isRenaming) {
     return (
-      <form onSubmit={handleSubmit} className="mb-3 space-y-2" noValidate>
+      <form
+        onSubmit={handleSubmit}
+        onKeyDown={cancelOnEscape(cancelRenaming)}
+        className="mb-3 space-y-2"
+        noValidate
+      >
         <label htmlFor={`column-${columnId}-name`} className="sr-only">
           Column name
         </label>

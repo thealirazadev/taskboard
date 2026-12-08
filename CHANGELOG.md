@@ -15,6 +15,9 @@
 - Vite, Vitest, and the React plugin are upgraded, with patched transitive packages pinned, to
   resolve security advisories.
 - ESLint moves to 9 with a flat config, which clears the remaining dev-tooling advisories.
+- Esc cancels the inline add card, add column, new board and rename column forms, discarding the
+  draft, and focus returns to the button that opened the form (or the column heading after a
+  rename).
 
 ## 0.1.0
 
