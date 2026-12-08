@@ -92,7 +92,6 @@ The build and the test suite must both pass before any feature is considered don
 ```
 taskboard/
   docs/            Architecture, design, testing, and design decisions
-  public/          Static assets
   src/
     components/    Presentational and container React components
     hooks/         Reusable hooks (state, persistence, theme)
