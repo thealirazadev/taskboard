@@ -544,7 +544,9 @@ describe('App', () => {
 
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     await user.click(
-      screen.getByRole('button', { name: 'Switch to dark theme' }),
+      screen.getByRole('button', {
+        name: 'Light theme, switch to dark theme',
+      }),
     );
 
     expect(document.documentElement.classList.contains('dark')).toBe(true);
@@ -558,7 +560,9 @@ describe('App', () => {
 
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(
-      screen.getByRole('button', { name: 'Switch to light theme' }),
+      screen.getByRole('button', {
+        name: 'Dark theme, switch to light theme',
+      }),
     ).toBeInTheDocument();
   });
 

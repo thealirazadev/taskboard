@@ -106,7 +106,9 @@ With no stored preference the theme comes from the `prefers-color-scheme` media 
 the first paint already matches the operating system with no script involved. Toggling stores
 `light` or `dark` under a separate key, `taskboard:theme`, and applies it as a class on the root
 element, which overrides the media query. Keeping it out of the board document means a corrupt
-board payload never affects the theme, and the reverse.
+board payload never affects the theme, and the reverse. Until a choice is stored, the toggle also
+subscribes to the media query, so its label follows an operating-system switch made while the app
+is open instead of naming the theme the page had at load.
 
 ## 10. User text is only ever rendered as text
 

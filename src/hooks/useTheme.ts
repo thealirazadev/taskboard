@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { logger } from '../lib/logger';
 import { THEME_STORAGE_KEY } from '../storage/constants';
@@ -10,12 +10,34 @@ function isTheme(value: string | null): value is Theme {
   return value === 'light' || value === 'dark';
 }
 
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+function canQuerySystemTheme(): boolean {
+  return (
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  );
+}
+
 function systemTheme(): Theme {
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
-  return prefersDark ? 'dark' : 'light';
+  return canQuerySystemTheme() && window.matchMedia(DARK_QUERY).matches
+    ? 'dark'
+    : 'light';
+}
+
+// The CSS media query restyles the page the moment the OS theme changes, so
+// the toggle has to re-read it too or its label goes stale.
+function subscribeToSystemTheme(onChange: () => void): () => void {
+  if (!canQuerySystemTheme()) {
+    return () => {};
+  }
+
+  const query = window.matchMedia(DARK_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function serverSystemTheme(): Theme {
+  return 'light';
 }
 
 function readStoredTheme(): Theme | null {
@@ -35,6 +57,11 @@ export interface UseThemeResult {
  */
 export function useTheme(): UseThemeResult {
   const [override, setOverride] = useState<Theme | null>(readStoredTheme);
+  const system = useSyncExternalStore(
+    subscribeToSystemTheme,
+    systemTheme,
+    serverSystemTheme,
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -58,5 +85,5 @@ export function useTheme(): UseThemeResult {
     });
   }, []);
 
-  return { theme: override ?? systemTheme(), toggleTheme };
+  return { theme: override ?? system, toggleTheme };
 }
