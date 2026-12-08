@@ -70,7 +70,10 @@ full keyboard operation of drag was a hard requirement. The pointer sensor needs
 before a drag starts, so clicks on the buttons inside a card still register as clicks. The drop
 handler computes the destination index and dispatches a single `MOVE_CARD`; the reducer clamps
 the index and ignores a drop on the card's original position. Announcements cover pick up, over,
-drop, drop outside any column, and cancel.
+drop, drop outside any column, and cancel. The over and drop announcements name the position the
+card would take or took ("position 2 of 3 in column ..."), computed the same way the reducer
+clamps the index, so a screen-reader user knows where in the column the card lands and not only
+which column.
 
 An empty column has no sortable item to anchor a drop, so at first a card could not be dragged
 into an empty column. The empty-column placeholder now registers its own `useDroppable`, and a
@@ -80,7 +83,7 @@ The same gap existed below the last card of any column: a sortable card only acc
 before itself, so with the pointer or the keyboard a card could not be placed last in another
 column. Every column therefore ends with a drop target. In an empty column it is the placeholder
 above; otherwise it is a slim zone under the last card that is highlighted while a card is over
-it, and the announcement says the card is over the end of the column. It is not rendered while a
+it, and the announcement gives the column's last position. It is not rendered while a
 filter is on, since dragging is paused then.
 
 ## 7. Dragging pauses while a filter is active

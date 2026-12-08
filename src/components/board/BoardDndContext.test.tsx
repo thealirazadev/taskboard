@@ -73,6 +73,12 @@ async function press(code: string, target: Element = document.body) {
   });
 }
 
+function announcement(): string {
+  return (
+    document.querySelector('[id^="DndLiveRegion"]')?.textContent?.trim() ?? ''
+  );
+}
+
 function savedCardIds(columnId: string): string[] {
   const result = loadPersistedState();
   if (!result.ok || !result.value) {
@@ -157,5 +163,56 @@ describe('BoardDndContext keyboard drop targets', () => {
         'listitem',
       ),
     ).toHaveLength(1);
+  });
+});
+
+describe('BoardDndContext announcements', () => {
+  it('tells where in another column the card is over and where it lands', async () => {
+    persistState(createState());
+    render(<App />);
+
+    const handle = screen.getByRole('button', { name: 'Drag card Alpha' });
+    handle.focus();
+    await press('Space', handle);
+    await press('ArrowRight');
+    expect(announcement()).toBe(
+      'Card "Alpha" is over position 1 of 2 in column "In Progress".',
+    );
+
+    await press('ArrowDown');
+    expect(announcement()).toBe(
+      'Card "Alpha" is over position 2 of 2 in column "In Progress".',
+    );
+
+    await press('Space');
+    expect(announcement()).toBe(
+      'Card "Alpha" was dropped at position 2 of 2 in column "In Progress".',
+    );
+    expect(savedCardIds('doing')).toEqual(['Charlie', 'Alpha']);
+  });
+
+  it("counts positions within the card's own column", async () => {
+    persistState(createState());
+    render(<App />);
+
+    const handle = screen.getByRole('button', { name: 'Drag card Alpha' });
+    handle.focus();
+    await press('Space', handle);
+    await press('ArrowDown');
+    expect(announcement()).toBe(
+      'Card "Alpha" is over position 2 of 2 in column "To Do".',
+    );
+
+    await press('ArrowDown');
+    // The end-of-column target is still the last position, not a third one.
+    expect(announcement()).toBe(
+      'Card "Alpha" is over position 2 of 2 in column "To Do".',
+    );
+
+    await press('Space');
+    expect(announcement()).toBe(
+      'Card "Alpha" was dropped at position 2 of 2 in column "To Do".',
+    );
+    expect(savedCardIds('todo')).toEqual(['Bravo', 'Alpha']);
   });
 });

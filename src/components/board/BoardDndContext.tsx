@@ -43,6 +43,31 @@ function columnTitle(
   return selectColumnById(state, boardId, columnId)?.title ?? 'column';
 }
 
+interface DropTarget {
+  columnId: string;
+  /** Index passed to MOVE_CARD: the card hovered over, or the column's end. */
+  toIndex: number;
+  /** 1-based place the card ends up in, and the column's size afterwards,
+   * matching how MOVE_CARD clamps the index. */
+  position: number;
+  total: number;
+}
+
+function dropTarget(
+  state: Parameters<typeof selectCardsForColumn>[0],
+  boardId: string,
+  active: CardDragData,
+  over: CardDragData,
+): DropTarget {
+  const cards = selectCardsForColumn(state, boardId, over.columnId);
+  const overIndex = cards.findIndex((card) => card.id === over.cardId);
+  const toIndex = overIndex === -1 ? cards.length : overIndex;
+  const sameColumn = active.columnId === over.columnId;
+  const total = sameColumn ? cards.length : cards.length + 1;
+  const position = Math.min(Math.max(toIndex, 0), total - 1) + 1;
+  return { columnId: over.columnId, toIndex, position, total };
+}
+
 /** Wraps the board in a dnd-kit context and dispatches MOVE_CARD on drop. */
 export function BoardDndContext({ boardId, children }: BoardDndContextProps) {
   const { state, dispatch } = useBoardState();
@@ -75,23 +100,14 @@ export function BoardDndContext({ boardId, children }: BoardDndContextProps) {
       return;
     }
 
-    const destinationCards = selectCardsForColumn(
-      state,
-      boardId,
-      overData.columnId,
-    );
-    const overIndex = destinationCards.findIndex(
-      (card) => card.id === overData.cardId,
-    );
-    const toIndex = overIndex === -1 ? destinationCards.length : overIndex;
-
+    const target = dropTarget(state, boardId, activeData, overData);
     dispatch({
       type: 'MOVE_CARD',
       boardId,
       cardId: activeData.cardId,
       fromColumnId: activeData.columnId,
-      toColumnId: overData.columnId,
-      toIndex,
+      toColumnId: target.columnId,
+      toIndex: target.toIndex,
       updatedAt: Date.now(),
     });
   }
@@ -118,9 +134,13 @@ export function BoardDndContext({ boardId, children }: BoardDndContextProps) {
       }
       const card = selectCardById(state, boardId, activeData.cardId);
       const column = columnTitle(state, boardId, overData.columnId);
-      return overData.cardId
-        ? `Card "${card?.title ?? ''}" is over column "${column}".`
-        : `Card "${card?.title ?? ''}" is over the end of column "${column}".`;
+      const { position, total } = dropTarget(
+        state,
+        boardId,
+        activeData,
+        overData,
+      );
+      return `Card "${card?.title ?? ''}" is over position ${position} of ${total} in column "${column}".`;
     },
     onDragEnd({ active, over }) {
       const activeData = active.data.current as CardDragData | undefined;
@@ -131,10 +151,17 @@ export function BoardDndContext({ boardId, children }: BoardDndContextProps) {
         return `Card "${card?.title ?? ''}" was dropped outside of any column.`;
       }
       const overData = over.data.current as CardDragData | undefined;
-      const column = overData
-        ? columnTitle(state, boardId, overData.columnId)
-        : 'column';
-      return `Card "${card?.title ?? ''}" was dropped in column "${column}".`;
+      if (!activeData || !overData) {
+        return `Card "${card?.title ?? ''}" was dropped.`;
+      }
+      const column = columnTitle(state, boardId, overData.columnId);
+      const { position, total } = dropTarget(
+        state,
+        boardId,
+        activeData,
+        overData,
+      );
+      return `Card "${card?.title ?? ''}" was dropped at position ${position} of ${total} in column "${column}".`;
     },
     onDragCancel({ active }) {
       const data = active.data.current as CardDragData | undefined;
