@@ -164,6 +164,40 @@ describe('undo after deleting', () => {
     expect(cardTitlesIn('To Do')).toEqual(['Second', 'Third']);
   });
 
+  it('brings the deleted card back into view after switching boards', async () => {
+    // Undo stays offered after a board switch; restoring into a board that
+    // is not on screen looked like nothing happened.
+    const saved = createSavedState();
+    saved.boardOrder.push('home');
+    saved.boards.home = {
+      id: 'home',
+      title: 'Home',
+      columnOrder: ['chores'],
+      columns: { chores: { id: 'chores', title: 'Chores', cardIds: [] } },
+      cards: {},
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    persistState(saved);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await deleteCard(user, 'Second');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Switch board' }),
+      'Home',
+    );
+    expect(screen.getByRole('heading', { name: 'Chores' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Work' }),
+    ).toBeVisible();
+    expect(cardTitlesIn('To Do')).toEqual(['First', 'Second', 'Third']);
+    expect(screen.getByRole('heading', { name: 'To Do' })).toHaveFocus();
+  });
+
   it('explains when a card cannot come back because its column is gone', async () => {
     const user = userEvent.setup();
     render(

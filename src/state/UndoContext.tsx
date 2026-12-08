@@ -74,6 +74,11 @@ export function UndoProvider({ children }: UndoProviderProps) {
     }
 
     dispatch(action);
+    // The offer outlives a board switch. Show the board the item went back
+    // to, or the restore happens out of sight and focus has nowhere to go.
+    if (state.activeBoardId !== lastDeleted.boardId) {
+      dispatch({ type: 'SWITCH_BOARD', boardId: lastDeleted.boardId });
+    }
     setFocusTargetId(restoredHeadingId(lastDeleted));
   }, [dispatch, lastDeleted, showError, state]);
 

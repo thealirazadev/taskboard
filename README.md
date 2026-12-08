@@ -8,7 +8,8 @@ taskboard is a local-first Kanban board web app that runs entirely in the browse
 - Editable columns; defaults are To Do, In Progress, Done
 - Add, edit, and delete cards with a title and an optional description
 - Undo the last card or column deletion, with the Undo button or Ctrl/Cmd+Z outside a text
-  field; the item returns to its original position
+  field; the item returns to its original position, and the app switches back to its board if
+  another one is open
 - Filter cards by title or description across the board (dragging pauses while a filter is on,
   so positions stay correct)
 - Drag cards between columns and reorder within a column
