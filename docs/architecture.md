@@ -32,7 +32,7 @@ taskboard/
   .prettierrc
   src/
     main.tsx                   Entry point; mounts App
-    App.tsx                    Wraps AppShell in BoardProvider
+    App.tsx                    Wraps AppShell in BoardProvider and UndoProvider
     index.css                  Tailwind directives and base styles
     vite-env.d.ts
 
@@ -47,6 +47,7 @@ taskboard/
       column/
         Column.tsx             One column: header, card list, add-card control
         ColumnHeader.tsx       Editable column title, delete column
+        ColumnMoveControls.tsx Move left / Move right buttons for column order
         AddCardForm.tsx        Inline form to add a card
       card/
         Card.tsx               Sortable card (title, description preview)
@@ -57,18 +58,24 @@ taskboard/
         EmptyState.tsx         Reusable empty-state block
         ErrorBanner.tsx        Non-blocking error message surface
         ThemeToggle.tsx        Light/dark switch
+        UndoBar.tsx            Live-region offer to undo the last deletion
 
     hooks/
       useBoardStorage.ts       Load, persist, migrate the board tree
       useTheme.ts              System preference plus manual toggle
       useBoardState.ts         Access reducer state and dispatch from context
       useConfirm.ts            Promise-based confirmation helper
+      useUndo.ts               Access the undo context
+      useReturnFocus.ts        Return focus to the button that opened an inline form
 
     state/
       boardReducer.ts          Pure reducer; all board/column/card mutations
       boardActions.ts          Action type definitions and creators
       BoardContext.tsx         Context and BoardProvider
       selectors.ts             Derived reads (active board, column by id, etc.)
+      UndoContext.tsx          UndoProvider: last deletion, Undo button and Ctrl/Cmd+Z
+      undo.ts                  Capture a deleted card or column and build its restore action
+      externalState.ts         Adopt board data written by another tab
 
     storage/
       constants.ts             Storage keys and current schema version
@@ -81,6 +88,7 @@ taskboard/
       id.ts                    createId() wrapper over crypto.randomUUID
       reorder.ts               Pure array move/insert helpers for drag
       validation.ts            Title validation, import validation
+      keyboard.ts              Escape-to-cancel handler for inline forms
       logger.ts                Dev-only structured logging
 
     types/
