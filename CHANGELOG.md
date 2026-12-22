@@ -21,6 +21,8 @@
 - Confirm dialogs expose their message as the dialog's accessible description, so a screen reader
   reads what deleting will do, not only the title.
 - Vite 6.4.6 and semver 6.3.2 clear the dev-server and ReDoS advisories in the dev tooling.
+- Import refuses a file over 10 MB before reading it, since local storage could never hold it
+  and reading it stalled the tab.
 
 ## 0.1.0
 
