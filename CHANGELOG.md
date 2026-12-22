@@ -18,6 +18,9 @@
 - Esc cancels the inline add card, add column, new board and rename column forms, discarding the
   draft, and focus returns to the button that opened the form (or the column heading after a
   rename).
+- Confirm dialogs expose their message as the dialog's accessible description, so a screen reader
+  reads what deleting will do, not only the title.
+- Vite 6.4.6 and semver 6.3.2 clear the dev-server and ReDoS advisories in the dev tooling.
 
 ## 0.1.0
 
