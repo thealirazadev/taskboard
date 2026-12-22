@@ -53,7 +53,9 @@ arrays may not contain duplicates, the order arrays must list exactly the ids in
 every card must be placed in exactly one column, titles must be non-empty after trimming, and
 `createdAt` may not be later than `updatedAt`. An import goes through the same validator, then a
 confirmation dialog, then a single `REPLACE_STATE`. Invalid JSON or a well-formed file with the
-wrong shape is rejected with a plain message and existing data is left untouched. Imports must
+wrong shape is rejected with a plain message and existing data is left untouched. A file over
+10 MB is refused before it is read: local storage holds about 5 MB per origin, so it could never
+be saved, and reading it would only stall the tab. Imports must
 already be at the current schema version; migrations only run on data read from storage.
 
 Text has limits: 200 characters for board, column, and card titles (after trimming) and 10,000
