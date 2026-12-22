@@ -15,6 +15,8 @@ interface ModalProps {
   children: ReactNode;
   onClose: () => void;
   role?: 'dialog' | 'alertdialog';
+  /** Id of the element that describes the dialog, such as its message. */
+  describedBy?: string;
 }
 
 export function Modal({
@@ -22,6 +24,7 @@ export function Modal({
   children,
   onClose,
   role = 'dialog',
+  describedBy,
 }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -89,6 +92,7 @@ export function Modal({
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-lg"

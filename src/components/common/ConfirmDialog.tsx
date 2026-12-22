@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import { Modal } from './Modal';
 
 interface ConfirmDialogProps {
@@ -15,9 +17,17 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const descriptionId = useId();
   return (
-    <Modal title={title} onClose={onCancel} role="alertdialog">
-      <p className="text-sm text-muted">{description}</p>
+    <Modal
+      title={title}
+      onClose={onCancel}
+      role="alertdialog"
+      describedBy={descriptionId}
+    >
+      <p id={descriptionId} className="text-sm text-muted">
+        {description}
+      </p>
       <div className="mt-6 flex justify-end gap-2">
         <button
           type="button"

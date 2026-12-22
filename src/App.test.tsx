@@ -240,7 +240,9 @@ describe('App', () => {
     );
     expect(
       screen.getByRole('alertdialog', { name: 'Delete "Initial task"?' }),
-    ).toBeInTheDocument();
+    ).toHaveAccessibleDescription(
+      'This removes the card. You can undo this right after.',
+    );
     await user.click(screen.getByRole('button', { name: 'Delete card' }));
 
     expect(
