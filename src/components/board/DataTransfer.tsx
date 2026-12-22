@@ -7,6 +7,11 @@ import { checkTextLimits, validatePersistedState } from '../../storage/schema';
 import type { PersistedState } from '../../types/board';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
+// Browsers give one origin about 5 MB of local storage, so a bigger file could
+// never be saved even if it passed validation. Refusing it up front avoids
+// reading and parsing a huge file on the main thread, which can freeze the tab.
+export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+
 // Some browsers, Firefox in particular, start the download after click()
 // returns, so revoking the object URL straight away can cancel it.
 const OBJECT_URL_REVOKE_DELAY_MS = 40_000;
@@ -35,6 +40,15 @@ function readImportFile(
   onParsed: (state: PersistedState | null) => void,
   onError: (message: string, cause: unknown) => void,
 ): void {
+  if (file.size > MAX_IMPORT_BYTES) {
+    onError(
+      'That file is too large to be a taskboard export (over 10 MB). Existing data was not changed.',
+      { size: file.size },
+    );
+    onParsed(null);
+    return;
+  }
+
   const reader = new FileReader();
   reader.onload = () => {
     const text = typeof reader.result === 'string' ? reader.result : '';

@@ -665,6 +665,27 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('refuses an import file too large to save without reading it', async () => {
+    const user = userEvent.setup();
+    persistState(createSavedState());
+    const readAsText = vi.spyOn(FileReader.prototype, 'readAsText');
+    render(<App />);
+
+    const file = new File(['{}'], 'export.json', { type: 'application/json' });
+    Object.defineProperty(file, 'size', { value: 10 * 1024 * 1024 + 1 });
+
+    await user.upload(screen.getByLabelText('Import data'), file);
+
+    expect(
+      await screen.findByText(/that file is too large/i),
+    ).toBeInTheDocument();
+    expect(readAsText).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('heading', { name: 'Personal tasks' }),
+    ).toBeInTheDocument();
+    readAsText.mockRestore();
+  });
+
   it('rejects a valid-JSON-but-wrong-shape import and leaves data untouched', async () => {
     const user = userEvent.setup();
     persistState(createSavedState());
